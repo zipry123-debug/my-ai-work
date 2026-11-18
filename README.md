@@ -22,6 +22,7 @@
 </p>
 <p align="center">
   <a href="식품확인/"><img src="assets/cards/foodcheck.png" alt="건강기능식품 조회 서비스" width="49%"></a>
+  <a href="글감/"><img src="assets/cards/geulgam.png" alt="글감" width="49%"></a>
 </p>
 <!-- PROJECTS:END -->
 
@@ -30,6 +31,7 @@
 ## 업데이트
 
 <!-- UPDATES:START -->
+- **2026-11-18** · 글감 추가
 - **2026-11-10** · 건강기능식품 조회 서비스 추가
 - **2026-11-09** · 저장소 시작, 프로젝트 6개 추가
 <!-- UPDATES:END -->

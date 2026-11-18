@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>글감</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --fg:#111; --bg:#fff; --mute:#9a9a9a; --line:#e4e4e4; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; }
+  body {
+    background:var(--bg); color:var(--fg);
+    font-family:"Noto Sans KR",system-ui,sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    padding:0 16px;
+  }
+  header { padding:48px 0 0; font-family:"Noto Serif KR",serif; font-size:26px; font-weight:600; letter-spacing:.3em; }
+  main { flex:1; width:100%; max-width:640px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:36px; padding:40px 0; }
+
+  .types { display:flex; gap:8px; }
+  .btn {
+    font:inherit; font-size:15px; background:var(--bg); color:var(--fg);
+    border:1px solid var(--fg); padding:10px 28px; cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .btn[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+
+  .cats { display:flex; flex-direction:column; gap:12px; align-items:center; min-height:30px; }
+  .cat-row { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; }
+  .cat-row .label { font-size:12px; color:var(--mute); margin-right:6px; width:28px; text-align:right; }
+  .chip {
+    font:inherit; font-size:13px; background:none; color:var(--mute);
+    border:1px solid var(--line); padding:5px 12px; cursor:pointer;
+  }
+  .chip[aria-pressed="true"] { color:var(--fg); border-color:var(--fg); }
+
+  .result {
+    width:100%; border-top:1px solid var(--fg); border-bottom:1px solid var(--fg);
+    min-height:180px; padding:36px 8px;
+    display:flex; flex-direction:column; justify-content:center; align-items:center; gap:22px;
+    text-align:center;
+  }
+  .item { opacity:0; animation:in .35s ease forwards; }
+  .item small { display:block; font-size:11px; color:var(--mute); letter-spacing:.2em; margin-bottom:8px; }
+  .item p { font-family:"Noto Serif KR",serif; font-size:clamp(22px,5vw,30px); font-weight:600; line-height:1.45; word-break:keep-all; }
+  @keyframes in { from { opacity:0; transform:translateY(4px);} to { opacity:1; transform:none; } }
+
+  .go { font:inherit; font-size:16px; letter-spacing:.4em; padding:14px 56px 14px 62px; background:var(--fg); color:var(--bg); border:1px solid var(--fg); cursor:pointer; }
+  .go:disabled { background:var(--bg); color:var(--mute); border-color:var(--line); cursor:default; }
+
+  footer { padding:0 0 24px; font-size:11px; color:var(--mute); text-align:center; line-height:1.7; max-width:640px; word-break:keep-all; }
+  footer a { color:inherit; }
+</style>
+</head>
+<body>
+<header>글감</header>
+<main>
+  <div class="types">
+    <button class="btn" data-type="topic" aria-pressed="true">주제</button>
+    <button class="btn" data-type="material" aria-pressed="true">소재</button>
+  </div>
+  <div class="cats" id="cats"></div>
+  <div class="result" id="result"></div>
+  <button class="go" id="go">결정</button>
+</main>
+<footer>단어 출처: <a href="https://krdict.korean.go.kr" target="_blank" rel="noopener">국립국어원 한국어기초사전</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/kr/" target="_blank" rel="noopener">CC BY-SA 2.0 KR</a>. 일부 단어를 골라 분류함. 이 사이트의 단어 목록도 같은 조건으로 이용할 수 있음.</footer>
+
+<script>
+// 아래 두 줄은 빌드 스크립트(data/scripts/build_site.py)가 실제 데이터로 바꿔 넣는다.
+/*BUILD:GENERATOR*/
+const WORDS = /*BUILD:WORDS*/{};
+const TOPIC_CATS = window.TOPIC_CATS;
+
+const pick = a => a[Math.floor(Math.random()*a.length)];
+
+const state = {
+  topic:{on:true, cats:new Set(["전체"]), list:["전체",...TOPIC_CATS]},
+  material:{on:true, cats:new Set(["전체"]), list:["전체",...Object.keys(WORDS)]}
+};
+const NAMES = {topic:"주제", material:"소재"};
+
+function renderCats(){
+  const box = document.getElementById("cats"); box.innerHTML="";
+  for (const k of ["topic","material"]) {
+    if (!state[k].on) continue;
+    const row = document.createElement("div"); row.className="cat-row";
+    row.innerHTML = `<span class="label">${NAMES[k]}</span>`;
+    for (const c of state[k].list) {
+      const b = document.createElement("button");
+      b.className="chip"; b.textContent=c; b.setAttribute("aria-pressed", state[k].cats.has(c));
+      b.onclick=()=>{ const s=state[k].cats;
+        if (c==="전체") { s.clear(); s.add("전체"); }
+        else { s.delete("전체"); s.has(c)?s.delete(c):s.add(c); if(!s.size) s.add("전체"); }
+        renderCats(); };
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  }
+  document.getElementById("go").disabled = !state.topic.on && !state.material.on;
+}
+const chosen = (k,all) => state[k].cats.has("전체") ? all : [...state[k].cats];
+const anyWord = () => pick(Object.values(WORDS).flat());
+
+function draw(){
+  const out = document.getElementById("result"); out.innerHTML="";
+  const add = (label,text)=>{ const d=document.createElement("div"); d.className="item";
+    d.innerHTML=`<small>${label}</small><p>${text}</p>`; out.appendChild(d); };
+  // 소재 분류에서 단어를 뽑는다. 소재를 꺼 두면 분류 칩이 안 보이므로 전체에서 뽑는다.
+  const materialWord = () => state.material.on ? pick(WORDS[pick(chosen("material",Object.keys(WORDS)))]) : anyWord();
+  if (state.topic.on) add("주제", generateTopic(pick(chosen("topic",TOPIC_CATS)), materialWord()));
+  if (state.material.on) add("소재", materialWord());
+}
+
+document.querySelectorAll(".btn").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.type; state[k].on=!state[k].on; b.setAttribute("aria-pressed",state[k].on); renderCats();
+});
+document.getElementById("go").onclick=draw;
+document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ") && e.target===document.body){ e.preventDefault(); if(!document.getElementById("go").disabled) draw(); }});
+renderCats();
+</script>
+</body>
+</html>
